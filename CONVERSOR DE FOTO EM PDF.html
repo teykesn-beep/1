@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Conversor de Fotos para PDF</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f4f7f6;
+            display: flex;
+            flex-direction: column; /* Alterado para permitir empilhamento */
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            background-color: #ffffff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 500px;
+            text-align: center;
+            margin-bottom: 20px; /* Espaçamento para o rodapé */
+        }
+
+        /* Estilo para a nova frase */
+        .donation-text {
+            font-weight: bold;
+            text-align: center;
+            color: #333;
+            max-width: 500px;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 24px;
+        }
+
+        .button-group {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        /* Estilização dos Botões */
+        .btn {
+            padding: 14px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.3s, transform 0.1s;
+            width: 100%;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-select {
+            background-color: #3498db;
+            color: white;
+        }
+
+        .btn-select:hover {
+            background-color: #2980b9;
+        }
+
+        .btn-clear {
+            background-color: #e74c3c;
+            color: white;
+        }
+
+        .btn-clear:hover {
+            background-color: #c0392b;
+        }
+
+        .btn-download {
+            background-color: #2ecc71;
+            color: white;
+        }
+
+        .btn-download:hover {
+            background-color: #27ae60;
+        }
+
+        /* Esconde o input de arquivo padrão */
+        #file-input {
+            display: none;
+        }
+
+        /* Status das imagens selecionadas */
+        #status {
+            margin-top: 15px;
+            font-size: 14px;
+            color: #666;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Conversor de Foto para PDF</h1>
+        
+        <input type="file" id="file-input" accept="image/*" multiple>
+
+        <div class="button-group">
+            <button class="btn btn-select" id="btn-select">1. Selecionar Fotos</button>
+            
+            <button class="btn btn-clear" id="btn-clear">2. Limpar</button>
+            
+            <button class="btn btn-download" id="btn-download">3. Baixar PDF</button>
+        </div>
+
+        <div id="status">Nenhuma foto selecionada.</div>
+    </div>
+
+    <p class="donation-text">Gostou do site? Nos Ajude com uma doação para mantê-lo. Chave Pix para doação teykesn@gmail.com</p>
+
+    <script>
+        // Mapeando os elementos HTML
+        const fileInput = document.getElementById('file-input');
+        const btnSelect = document.getElementById('btn-select');
+        const btnClear = document.getElementById('btn-clear');
+        const btnDownload = document.getElementById('btn-download');
+        const statusDiv = document.getElementById('status');
+
+        let imagemArquivos = [];
+
+        // Ação do Botão 1: Gatilho para abrir a seleção de arquivos
+        btnSelect.addEventListener('click', () => {
+            fileInput.click();
+        });
+
+        // Atualiza a lista de arquivos quando o usuário escolhe as fotos
+        fileInput.addEventListener('change', (event) => {
+            imagemArquivos = Array.from(event.target.files);
+            if (imagemArquivos.length > 0) {
+                statusDiv.innerText = `${imagemArquivos.length} foto(s) selecionada(s).`;
+            } else {
+                statusDiv.innerText = "Nenhuma foto selecionada.";
+            }
+        });
+
+        // Ação do Botão 2: Limpa a seleção
+        btnClear.addEventListener('click', () => {
+            imagemArquivos = [];
+            fileInput.value = '';
+            statusDiv.innerText = "Nenhuma foto selecionada.";
+            alert("Seleção limpa com sucesso!");
+        });
+
+        // Ação do Botão 3: Gera e baixa o PDF
+        btnDownload.addEventListener('click', async () => {
+            if (imagemArquivos.length === 0) {
+                alert("Por favor, selecione pelo menos uma foto primeiro.");
+                return;
+            }
+
+            statusDiv.innerText = "Processando PDF... Por favor, aguarde.";
+            
+            const { jsPDF } = window.jspdf;
+            const pdf = new jsPDF();
+
+            for (let i = 0; i < imagemArquivos.length; i++) {
+                const file = imagemArquivos[i];
+                
+                // Converte a imagem para Base64 de forma assíncrona
+                const imgData = await lerImagemComoBase64(file);
+                
+                // Se não for a primeira imagem, adiciona uma nova página no PDF
+                if (i > 0) {
+                    pdf.addPage();
+                }
+
+                // Define as margens da página do PDF (A4 padrão)
+                const larguraPdf = pdf.internal.pageSize.getWidth();
+                const alturaPdf = pdf.internal.pageSize.getHeight();
+
+                // Insere a imagem ocupando a página inteira
+                pdf.addImage(imgData, 'JPEG', 0, 0, larguraPdf, alturaPdf);
+            }
+
+            // Baixa o arquivo finalizado
+            pdf.save('fotos_convertidas.pdf');
+            statusDiv.innerText = `${imagemArquivos.length} foto(s) convertida(s) com sucesso!`;
+        });
+
+        // Função auxiliar para ler o arquivo de imagem
+        function lerImagemComoBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = error => reject(error);
+                reader.readAsDataURL(file);
+            });
+        }
+    </script>
+</body>
+</html>
